@@ -295,9 +295,11 @@ make fmt
 make version
 make bench          # diagnostic measurements without Jump
 make smoke-install  # packaging and isolated installation
-make release        # interactive MAJOR.MINOR.PATCH prompt on a clean main
+make release        # or make release VERSION=X.Y.Z[-rc.N]
 make release-push   # separate push of the branch and annotated tag
 ```
+
+Use a stable `X.Y.Z` or a prerelease with `-alpha.N`, `-beta.N` or `-rc.N`. Pass `VERSION=...` for a non-interactive release. The publish command sends main and the matching annotated tag.
 
 `make release` updates Cargo.toml/Cargo.lock/CHANGELOG.md and creates the release
 commit and tag, but publishes nothing. Pushing the tag starts GitHub Actions:

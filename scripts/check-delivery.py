@@ -108,6 +108,8 @@ def check_release(scratch):
     env = dict(os.environ, GIT_AUTHOR_NAME="AI Session Hub checks", GIT_AUTHOR_EMAIL="checks@example.invalid",
                GIT_COMMITTER_NAME="AI Session Hub checks", GIT_COMMITTER_EMAIL="checks@example.invalid",
                GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="commit.gpgsign", GIT_CONFIG_VALUE_0="false")
+    env.pop("VERSION", None)
+    env.pop("MAKEFLAGS", None)
     git = lambda *args, ok=True: run(["git", *args], cwd=repo, env=env, ok=ok)
     run(["git", "init", "--bare", "--initial-branch=main", str(remote)], env=env)
     git("init", "--initial-branch=main")
@@ -128,10 +130,12 @@ def check_release(scratch):
     (repo / "fail-check").write_text("")
     git("add", "fail-check")
     git("commit", "-m", "Fail required checks")
+    git("push", "origin", "main")
     run(["sh", "release.sh"], cwd=repo, env=env, input="0.1.0\n", ok=False)
     assert git("tag").stdout == ""
     git("rm", "fail-check")
     git("commit", "-m", "Restore checks")
+    git("push", "origin", "main")
     run(["sh", "release.sh"], cwd=repo, env=env, input="0.1.0\n")
     assert git("cat-file", "-t", "v0.1.0").stdout.strip() == "tag"
     assert 'version = "0.1.0"' in (repo / "Cargo.lock").read_text()
