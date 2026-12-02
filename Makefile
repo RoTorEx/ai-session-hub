@@ -1,4 +1,4 @@
-.PHONY: bench install install-local build run test lint fmt check version package-release smoke-install release release-push vibe-kernel-path vibe-kernel-set vibe-pull
+.PHONY: bench install install-local build run test lint fmt check version package-release smoke-install release release-push
 
 CARGO_TARGET_DIR ?= $(HOME)/construction_side/ai-session-hub/target
 DIST_DIR ?= $(HOME)/construction_side/ai-session-hub/dist
@@ -55,31 +55,3 @@ release-push:
 	version="$$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"; \
 	git rev-parse --verify "refs/tags/v$$version" >/dev/null; \
 	git push origin main --follow-tags
-
-vibe-kernel-path:
-	@test -f .vibe/KERNEL_SOURCE || { echo "Missing .vibe/KERNEL_SOURCE. Run: make vibe-kernel-set" >&2; exit 1; }
-	@sed -n '1p' .vibe/KERNEL_SOURCE
-
-vibe-kernel-set:
-	@mkdir -p .vibe; \
-	if [ -n "$(KERNEL)" ]; then kernel_root="$(KERNEL)"; else printf "Kernel path: "; read -r kernel_root; fi; \
-	case "$$kernel_root" in /*) ;; *) echo "ERROR: kernel path must be absolute." >&2; exit 1;; esac; \
-	test -f "$$kernel_root/tools/vibe-pull" || { echo "ERROR: invalid kernel path: $$kernel_root" >&2; exit 1; }; \
-	printf "%s\n" "$$kernel_root" > .vibe/KERNEL_SOURCE
-
-vibe-pull:
-	@test -f .vibe/KERNEL_SOURCE || { echo "Missing .vibe/KERNEL_SOURCE. Run: make vibe-kernel-set" >&2; exit 1; }
-	@kernel_root="$$(sed -n '1p' .vibe/KERNEL_SOURCE)"; \
-	python3 "$$kernel_root/tools/vibe-pull" .
-
-# VIBE:KERNEL_MAKE_START
-
-.PHONY: vibe-propose
-
-vibe-propose:
-	@test -f .vibe/KERNEL_SOURCE || { echo "Missing .vibe/KERNEL_SOURCE. Run: make vibe-kernel-set" >&2; exit 1; }
-	@kernel_root="$$(sed -n '1p' .vibe/KERNEL_SOURCE)"; \
-	test -f "$$kernel_root/tools/vibe-propose" || { echo "Missing $$kernel_root/tools/vibe-propose. Update the kernel source first." >&2; exit 1; }; \
-	python3 "$$kernel_root/tools/vibe-propose" .
-
-# VIBE:KERNEL_MAKE_END
