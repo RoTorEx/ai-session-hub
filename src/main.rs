@@ -1,5 +1,5 @@
 use anyhow::Result;
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand, error::ErrorKind};
 use std::io::IsTerminal;
 mod usage;
 use serde_json::json;
@@ -17,18 +17,33 @@ mod tui;
 mod update;
 
 #[derive(Parser)]
+#[command(version, about = "Find live Codex and Claude sessions in iTerm2")]
 #[command(
-    version,
-    about = "Find live Codex and Claude sessions in iTerm2",
-    args_conflicts_with_subcommands = true
+    disable_help_flag = true,
+    arg(clap::Arg::new("help").long("help").global(true).action(clap::ArgAction::Help).help("Print help"))
 )]
 struct Args {
+    /// Show diagnostic context on stderr.
+    #[arg(short = 'v', long, global = true)]
+    verbose: bool,
     /// Print a fresh plain list and exit
     #[arg(long)]
     plain: bool,
     #[command(subcommand)]
     command: Option<Action>,
 }
+impl Args {
+    fn validate(self) -> std::result::Result<Self, clap::Error> {
+        if self.plain && self.command.is_some() {
+            return Err(Args::command().error(
+                ErrorKind::ArgumentConflict,
+                "--plain cannot be used with a subcommand",
+            ));
+        }
+        Ok(self)
+    }
+}
+
 #[derive(Subcommand)]
 enum Action {
     /// Print currently live interactive sessions
@@ -60,6 +75,11 @@ enum Action {
 }
 
 fn run(args: Args) -> Result<()> {
+    if args.verbose
+        && let Ok(path) = config::path()
+    {
+        eprintln!("AI Session Hub configuration: {}", path.display());
+    }
     let action = match args.command {
         Some(a) => a,
         None if args.plain => Action::List { json: false },
@@ -69,7 +89,6 @@ fn run(args: Args) -> Result<()> {
             return tui::run(config, theme);
         }
         None => {
-            use clap::CommandFactory;
             Args::command().print_help()?;
             println!();
             return Ok(());
@@ -148,7 +167,7 @@ fn main() {
             path.with_file_name("logs").join("events.jsonl"),
         );
     }
-    let args = match Args::try_parse() {
+    let args = match Args::try_parse().and_then(Args::validate) {
         Ok(args) => args,
         Err(e) => {
             usage::event(
@@ -177,9 +196,15 @@ mod tests {
             vec!["ai-session-hub", "list", "--json"],
             vec!["ai-session-hub", "theme", "ocean"],
             vec!["ai-session-hub", "--plain"],
+            vec!["ai-session-hub", "-v", "themes"],
+            vec!["ai-session-hub", "themes", "--verbose"],
         ] {
-            assert!(Args::try_parse_from(args).is_ok());
+            assert!(Args::try_parse_from(args).and_then(Args::validate).is_ok());
         }
-        assert!(Args::try_parse_from(["ai-session-hub", "--plain", "list"]).is_err());
+        assert!(
+            Args::try_parse_from(["ai-session-hub", "--plain", "list"])
+                .and_then(Args::validate)
+                .is_err()
+        );
     }
 }
