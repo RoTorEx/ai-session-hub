@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Use -V for version, -v for diagnostics on stderr, and --help for help.
+
 - Deprecate the project. AI Fleet now owns its session engine and no longer takes sources from this repository; no further fixes or releases are planned here.
 - Take the latest agent message from the bound transcript as reply evidence. A reply longer than the 24 sampled rows hid its opening marker, so most Claude Code replies never became New reply and a closing question was not flagged.
 - Read the Codex status from its terminal title together with the screen: a spinner keeps a turn Working while its status line is hidden during a streamed message (no more false New reply mid-turn), and `Action Required` marks a queued question as Question instead of Working.
