@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-05
+
 - Use -V for version, -v for diagnostics on stderr, and --help for help.
 
 - Deprecate the project. AI Fleet now owns its session engine and no longer takes sources from this repository; no further fixes or releases are planned here.
