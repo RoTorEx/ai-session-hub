@@ -54,3 +54,4 @@ jobs:
           flags=(--latest)
           case "$RELEASE_TAG" in *-alpha.*|*-beta.*|*-rc.*) flags=(--prerelease --latest=false) ;; esac
           gh release create "$RELEASE_TAG" release-assets/* --verify-tag --title "$RELEASE_TAG" --generate-notes --repo "$GITHUB_REPOSITORY" "${flags[@]}"
+
